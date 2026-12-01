@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Adviento Lucía">
+    <meta name="theme-color" content="#B71C1C">
+    <title>Calendario de Adviento de Lucía 🎄🤸‍♀️</title>
+    
+    <!-- Enlace directo al icono PNG navideño (guarda la imagen como icono.png en el mismo repositorio) -->
+    <link rel="icon" type="image/png" href="icono.png">
+    <link rel="apple-touch-icon" href="icono.png">
+
+    <style>
+        :root {
+            --red-dark: #8E1616;
+            --red-main: #B71C1C;
+            --green-pine: #1B4332;
+            --gold: #D4AF37;
+            --gold-light: #F9E79F;
+            --snow: #FAF8F5;
+            --text-dark: #1E242B;
+        }
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            padding: 16px;
+            background: linear-gradient(180deg, #1B4332 0%, #0F291E 100%);
+            color: var(--snow);
+            min-height: 100vh;
+            max-width: 680px;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 40px;
+        }
+        header {
+            text-align: center;
+            padding: 16px 10px 20px;
+            border-bottom: 2px dashed rgba(212, 175, 55, 0.4);
+            margin-bottom: 20px;
+        }
+        h1 {
+            margin: 0;
+            font-family: 'Georgia', serif;
+            font-size: 1.75rem;
+            color: var(--gold-light);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+        }
+        .subtitle {
+            margin: 8px 0 0;
+            font-size: 0.95rem;
+            color: #E0E7E3;
+        }
+        .progress-pill {
+            display: inline-block;
+            margin-top: 12px;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid var(--gold);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--gold-light);
+        }
+
+        /* Cuadrícula de 24 días */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 380px) {
+            .grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        .door {
+            aspect-ratio: 1 / 1;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            user-select: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.15);
+        }
+        .door:active { transform: scale(0.95); }
+
+        /* Estados de las casillas */
+        .door.locked {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.45);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        .door.available {
+            background: linear-gradient(135deg, var(--red-main), var(--red-dark));
+            border-color: var(--gold);
+            color: #FFFFFF;
+            animation: pulseGold 2.5s infinite;
+        }
+        .door.opened {
+            background: var(--snow);
+            color: var(--text-dark);
+            border-color: var(--gold);
+        }
+        .door.completed {
+            background: linear-gradient(135deg, #F9E79F, #D4AF37);
+            color: #1E242B;
+            border-color: #FFFFFF;
+        }
+
+        @keyframes pulseGold {
+            0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.6); }
+            70% { box-shadow: 0 0 0 8px rgba(212, 175, 55, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+        }
+
+        .door-num {
+            font-family: 'Georgia', serif;
+            font-size: 1.55rem;
+            font-weight: bold;
+            line-height: 1;
+        }
+        .door-icon {
+            font-size: 1.15rem;
+            margin-top: 5px;
+        }
+        .door-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+            font-weight: 700;
+        }
+
+        /* Modal del reto */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+        .modal-card {
+            background: var(--snow);
+            color: var(--text-dark);
+            width: 100%;
+            max-width: 440px;
+            border-radius: 18px;
+            padding: 22px;
+            border: 3px solid var(--gold);
+            box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+            position: relative;
+            animation: popIn 0.25s ease-out;
+        }
+        @keyframes popIn {
+            from { transform: scale(0.88); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .modal-day {
+            display: inline-block;
+            background: var(--red-main);
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+        .modal-title {
+            margin: 4px 0 10px;
+            font-family: 'Georgia', serif;
+            font-size: 1.4rem;
+            color: var(--red-dark);
+        }
+        .modal-desc {
+            font-size: 0.98rem;
+            line-height: 1.5;
+            margin-bottom: 14px;
+        }
+        .tip-box {
+            background: #FFF8E7;
+            border-left: 4px solid var(--gold);
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            margin-bottom: 16px;
+        }
+
+        /* Temporizador integrado */
+        .timer-box {
+            background: #EEF2F5;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        .timer-display {
+            font-size: 1.8rem;
+            font-weight: bold;
+            font-variant-numeric: tabular-nums;
+            color: var(--green-pine);
+            margin-bottom: 8px;
+        }
+        .timer-controls {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .btn-timer { background: var(--green-pine); color: white; flex: 1; }
+        .btn-reset { background: #CBD5E1; color: var(--text-dark); }
+        .btn-done {
+            width: 100%;
+            background: var(--red-main);
+            color: white;
+            font-size: 1rem;
+            padding: 13px;
+            margin-bottom: 8px;
+        }
+        .btn-done.is-done {
+            background: #2E7D32;
+        }
+        .btn-close {
+            width: 100%;
+            background: transparent;
+            color: #5C6672;
+            padding: 8px;
+        }
+
+        /* Toast de aviso */
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1E242B;
+            color: var(--gold-light);
+            border: 1px solid var(--gold);
+            padding: 10px 18px;
+            border-radius: 24px;
+            font-size: 0.88rem;
+            display: none;
+            z-index: 200;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            width: max-content;
+            max-width: 90%;
+        }
+
+        footer {
+            margin-top: 28px;
+            text-align: center;
+            font-size: 0.82rem;
+            color: rgba(255,255,255,0.75);
+        }
+        .parent-toggle {
+            margin-top: 14px;
+            font-size: 0.72rem;
+            color: rgba(255,255,255,0.35);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🎄 Adviento Gimnástico de Lucía 🤸‍♀️</h1>
+    <p class="subtitle">24 días de retos, equilibrio y diversión rumbo a la Navidad</p>
+    <div class="progress-pill" id="progress-text">0 / 24 retos conseguidos ⭐</div>
+</header>
+
+<main class="grid" id="calendar-grid"></main>
+
+<footer>
+    <p>Hecho con todo nuestro cariño para nuestra gimnasta favorita ❤️✨</p>
+    <div class="parent-toggle" onclick="togglePreviewMode()" id="preview-btn">Modo vista previa (papás)</div>
+</footer>
+
+<div id="toast"></div>
+
+<!-- Ventana del ejercicio diario -->
+<div class="modal-backdrop" id="modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card">
+        <span class="modal-day" id="m-day">Día 1</span>
+        <h2 class="modal-title" id="m-title">Título del reto</h2>
+        <p class="modal-desc" id="m-desc">Descripción</p>
+        <div class="tip-box" id="m-tip"><strong>💡 Consejo de gimnasta:</strong> ...</div>
+        
+        <div class="timer-box" id="timer-section">
+            <div class="timer-display" id="timer-display">00:30</div>
+            <div class="timer-controls">
+                <button class="btn-timer" onclick="startTimer()" id="btn-start">▶️ Empezar tiempo</button>
+                <button class="btn-reset" onclick="resetTimer()">↺</button>
+            </div>
+        </div>
+
+        <button class="btn-done" id="btn-complete" onclick="toggleComplete()">🏅 ¡Reto conseguido!</button>
+        <button class="btn-close" onclick="closeModal()">Cerrar casilla</button>
+    </div>
+</div>
+
+<script>
+    const retos = [
+        { dia: 1, icon: "🦢", titulo: "Equilibrio en Passé", seg: 30, desc: "Mantén el equilibrio en relevé (de puntillas) con una pierna en passé durante 30 segundos con cada pierna, sin bajar el talón.", tip: "Aprieta el abdomen, mira a un punto fijo en la pared y mantén los brazos en corona bien firmes." },
+        { dia: 2, icon: "🍌", titulo: "Plancha Barquito (Hollow Body)", seg: 30, desc: "Tumbada boca arriba, eleva ligeramente hombros y piernas estiradas con puntas tensas formando una curva suave. Aguanta 30 segundos (2 series).", tip: "La zona lumbar debe quedarse pegada al suelo sin dejar hueco." },
+        { dia: 3, icon: "🌉", titulo: "Puente con Pierna Elevada", seg: 20, desc: "Sube a puente desde el suelo y levanta una pierna bien estirada hacia el techo durante 10 segundos. Cambia de pierna.", tip: "Empuja el suelo con las manos y lleva los hombros hacia encima de tus muñecas." },
+        { dia: 4, icon: "🤸‍♀️", titulo: "Pino en la Pared (Cara a la pared)", seg: 30, desc: "Sube caminando con los pies por la pared hasta quedar totalmente vertical con el pecho mirando a la pared. Aguanta 30 segundos.", tip: "Esconde las costillas, aprieta glúteos y estira empeines como si quisieras tocar el techo." },
+        { dia: 5, icon: "🦋", titulo: "Mariposa Activa y Estiramiento", seg: 45, desc: "Siéntate en mariposa, presiona suavemente las rodillas hacia el suelo 20 segundos y luego inclina el pecho hacia delante otros 25 segundos.", tip: "Mantén la espalda alargada al bajar, llevando la barbilla hacia los pies." },
+        { dia: 6, icon: "⭐", titulo: "Salto Estrella y Recepción Clavada", seg: 0, desc: "Haz 8 saltos estrella bien amplios en el sitio. En cada aterrizaje debes quedarte 3 segundos totalmente quieta en posición de recepción.", tip: "Amortigua con rodillas semiflexionadas y brazos al frente antes de saludar." },
+        { dia: 7, icon: "🦸‍♀️", titulo: "Superman en el Suelo", seg: 35, desc: "Tumbada boca abajo con brazos estirados al frente, eleva pecho, brazos y piernas juntas durante 35 segundos.", tip: "Junta los talones y mantén las orejas pegadas a los brazos." },
+        { dia: 8, icon: "🩰", titulo: "Equilibrio Arabesque (Paloma)", seg: 25, desc: "Sostén la posición de paloma (arabesque) con la pierna trasera bien alta durante 25 segundos con cada pierna.", tip: "Mantén las caderas cuadradas mirando al suelo y el pecho orgulloso." },
+        { dia: 9, icon: "🦀", titulo: "Flexiones de Hombro en Pike", seg: 0, desc: "En posición de V invertida (cadera alta), haz 8 flexiones doblando los codos hacia atrás hasta acercar la coronilla al suelo.", tip: "Este ejercicio da muchísima fuerza para el pino y el flic-flac." },
+        { dia: 10, icon: "🎀", titulo: "Deslizamiento a Split (Espagat)", seg: 40, desc: "Desliza suavemente hasta tu máximo split con la pierna derecha delante (40 seg) y luego con la izquierda (40 seg).", tip: "Coloca una mano a cada lado de la cadera para mantener los hombros rectos." },
+        { dia: 11, icon: "🌀", titulo: "Giro de 360° en Passé", seg: 0, desc: "Practica 6 giros completos (360°) sobre media punta con una pierna en passé, terminando con control sin dar pasitos.", tip: "Haz el 'spot' con la cabeza: sé la última en dejar de mirar el punto fijo y la primera en volver a verlo." },
+        { dia: 12, icon: "🧱", titulo: "Silla Invisible en la Pared", seg: 45, desc: "Apoya toda la espalda en la pared y baja hasta formar un ángulo de 90° con las rodillas. Aguanta 45 segundos con brazos al frente.", tip: "Fortalece las piernas para tener más potencia en salto y suelo." },
+        { dia: 13, icon: "🕯️", titulo: "Vela y Subida sin Manos", seg: 0, desc: "Desde tumbada sube a posición de vela bien recta, baja rodando y levántate de pie sin apoyar las manos en el suelo. Repite 6 veces.", tip: "Usa el impulso de los talones hacia el glúteo y lleva los brazos rápido hacia delante." },
+        { dia: 14, icon: "🦩", titulo: "Equilibrio en Y (o pierna cogida)", seg: 20, desc: "Sujeta tu talón con la mano del mismo lado y estira la pierna arriba todo lo que puedas. Aguanta 20 segundos por pierna.", tip: "Mantén la pierna de base completamente estirada y la espalda recta." },
+        { dia: 15, icon: "🐾", titulo: "Caminata del Oso y Cangrejo", seg: 40, desc: "Recorre el pasillo ida en paso del oso (rodillas sin tocar el suelo) y vuelta en paso del cangrejo (cadera bien alta).", tip: "Mueve mano y pie contrarios con control y sin prisas." },
+        { dia: 16, icon: "🐸", titulo: "Rana en el Suelo (Apertura)", seg: 45, desc: "Boca abajo con rodillas dobladas a 90° y plantas de los pies juntas, relaja las caderas hacia el suelo durante 45 segundos.", tip: "Respira profundo y suelta la tensión en cada exhalación." },
+        { dia: 17, icon: "🚀", titulo: "Saltos Split (Zancada en el aire)", seg: 0, desc: "Haz 6 saltos split en el sitio (o con un paso previo), abriendo ambas piernas estiradas en el aire y clavando la caída.", tip: "Lanza primero la pierna delantera bien estirada y acompaña con brazos en cruz." },
+        { dia: 18, icon: "⏱️", titulo: "Plancha Alta con Toques de Hombro", seg: 30, desc: "En posición de plancha sobre manos, toca alternativamente cada hombro con la mano contraria durante 30 segundos sin balancear la cadera.", tip: "Imagina que llevas un vaso de agua encima de la espalda que no puede caerse." },
+        { dia: 19, icon: "🌈", titulo: "Bajada y Subida de Puente", seg: 0, desc: "Si ya dominas bajar a puente desde de pie (o sobre un cojín/sofá bajo), haz 3 bajadas controladas mirando tus manos hasta tocar el suelo.", tip: "Empuja la cadera hacia delante antes de echar la cabeza atrás. ¡Hazlo siempre en zona segura!" },
+        { dia: 20, icon: "🦵", titulo: "Elevaciones de Talones en Relevé", seg: 0, desc: "De pie con pies juntos y tobillo firme, sube a relevé máximo y baja sin tocar el suelo con los talones. Haz 20 repeticiones seguidas.", tip: "Empuja con el dedo gordo del pie para evitar que los tobillos se abran hacia fuera." },
+        { dia: 21, icon: "🎯", titulo: "Línea Recta de Barra de Equilibrio", seg: 30, desc: "Pega una cinta en el suelo (o sigue una línea de las baldosas) y camina de puntillas ida y vuelta haciendo un pequeño salto agrupado en el centro.", tip: "Mantén la mirada al final de la línea, nunca mires directamente a tus pies." },
+        { dia: 22, icon: "🧘‍♀️", titulo: "Estiramiento de Espalda y Hombros", seg: 40, desc: "De rodillas, apoya las manos lejos en el suelo y baja el pecho hacia la colchoneta abriendo los hombros durante 40 segundos.", tip: "Ideal para tener unos hombros flexibles en puente y pino." },
+        { dia: 23, icon: "⚡", titulo: "Circuito Exprés de Campeona", seg: 0, desc: "Haz sin descanso: 10 segundos de pino en pared + 10 abdominales en V + 5 saltos agrupados (tuck jumps) clavando el final.", tip: "Cuida la limpieza de líneas desde el primer segundo hasta el saludo final." },
+        { dia: 24, icon: "🎄", titulo: "¡Coreografía Especial de Nochebuena!", seg: 0, desc: "Crea una mini rutina de 30 segundos uniendo tus 3 elementos favoritos del calendario (un equilibrio, un salto y una pose final navideña) y enséñasela a la familia.", tip: "¡Sonríe, disfruta y brilla como la gran gimnasta que eres! ¡Feliz Navidad, Lucía!" }
+    ];
+
+    let state = JSON.parse(localStorage.getItem('adviento_lucia_v1')) || { opened: [], completed: [] };
+    let previewAll = false;
+    let currentDay = null;
+    let timerInterval = null;
+    let timeLeft = 30;
+    let initialTime = 30;
+
+    function saveState() {
+        localStorage.setItem('adviento_lucia_v1', JSON.stringify(state));
+        renderGrid();
+    }
+
+    function getMaxAllowedDay() {
+        if (previewAll) return 24;
+        const now = new Date();
+        const month = now.getMonth(); // 11 es Diciembre
+        const day = now.getDate();
+        if (month === 11) {
+            return Math.min(day, 24);
+        }
+        // Si se abre en otro mes (ej. pruebas o después de Navidad), permite hasta el día actual o 24 si es enero
+        return month === 0 ? 24 : Math.min(day, 24);
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.innerText = msg;
+        t.style.display = 'block';
+        clearTimeout(t._timeout);
+        t._timeout = setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('calendar-grid');
+        const maxDay = getMaxAllowedDay();
+        document.getElementById('progress-text').innerText = `${state.completed.length} / 24 retos conseguidos ⭐`;
+
+        grid.innerHTML = retos.map(r => {
+            const isUnlocked = r.dia <= maxDay;
+            const isCompleted = state.completed.includes(r.dia);
+            const isOpened = state.opened.includes(r.dia);
+
+            let statusClass = 'locked';
+            let statusIcon = '🔒';
+            let statusLabel = `Dic ${r.dia}`;
+
+            if (isCompleted) {
+                statusClass = 'completed';
+                statusIcon = '🏅';
+                statusLabel = '¡Hecho!';
+            } else if (isOpened && isUnlocked) {
+                statusClass = 'opened';
+                statusIcon = r.icon;
+                statusLabel = 'Abierto';
+            } else if (isUnlocked) {
+                statusClass = 'available';
+                statusIcon = '🎁';
+                statusLabel = '¡Abrir!';
+            }
+
+            return `
+                <div class="door ${statusClass}" onclick="handleDoorClick(${r.dia})">
+                    <div class="door-num">${r.dia}</div>
+                    <div class="door-icon">${statusIcon}</div>
+                    <div class="door-label">${statusLabel}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function handleDoorClick(dia) {
+        const maxDay = getMaxAllowedDay();
+        if (dia > maxDay) {
+            const diff = dia - maxDay;
+            showToast(`🎅 ¡Paciencia, Lucía! Faltan ${diff} ${diff === 1 ? 'día' : 'días'} para abrir esta casilla.`);
+            return;
+        }
+
+        if (!state.opened.includes(dia)) {
+            state.opened.push(dia);
+            saveState();
+        }
+
+        openModal(dia);
+    }
+
+    function openModal(dia) {
+        currentDay = dia;
+        const reto = retos.find(r => r.dia === dia);
+        document.getElementById('m-day').innerText = `Día ${reto.dia} de Diciembre ${reto.icon}`;
+        document.getElementById('m-title').innerText = reto.titulo;
+        document.getElementById('m-desc').innerText = reto.desc;
+        document.getElementById('m-tip').innerHTML = `<strong>💡 Consejo de gimnasta:</strong> ${reto.tip}`;
+
+        const timerSec = document.getElementById('timer-section');
+        if (reto.seg > 0) {
+            timerSec.style.display = 'block';
+            initialTime = reto.seg;
+            resetTimer();
+        } else {
+            timerSec.style.display = 'none';
+            clearInterval(timerInterval);
+        }
+
+        updateCompleteButton();
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        clearInterval(timerInterval);
+        document.getElementById('modal').style.display = 'none';
+    }
+
+    function updateTimerDisplay() {
+        const mins = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+        const secs = String(timeLeft % 60).padStart(2, '0');
+        document.getElementById('timer-display').innerText = `${mins}:${secs}`;
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        if (timeLeft <= 0) timeLeft = initialTime;
+        document.getElementById('btn-start').innerText = '⏳ En marcha...';
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                document.getElementById('btn-start').innerText = '🎉 ¡Tiempo!';
+                showToast('🎉 ¡Tiempo cumplido, Lucía! ¡Genial!');
+            }
+        }, 1000);
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        timeLeft = initialTime;
+        updateTimerDisplay();
+        document.getElementById('btn-start').innerText = '▶️ Empezar tiempo';
+    }
+
+    function updateCompleteButton() {
+        const btn = document.getElementById('btn-complete');
+        const done = state.completed.includes(currentDay);
+        if (done) {
+            btn.innerText = '✅ ¡Reto conseguido! (Tocar para desmarcar)';
+            btn.classList.add('is-done');
+        } else {
+            btn.innerText = '🏅 ¡Marcar reto como conseguido!';
+            btn.classList.remove('is-done');
+        }
+    }
+
+    function toggleComplete() {
+        if (state.completed.includes(currentDay)) {
+            state.completed = state.completed.filter(d => d !== currentDay);
+        } else {
+            state.completed.push(currentDay);
+            showToast(`🌟 ¡Bravooo Lucía! Reto del día ${currentDay} superado.`);
+        }
+        updateCompleteButton();
+        saveState();
+    }
+
+    function togglePreviewMode() {
+        previewAll = !previewAll;
+        document.getElementById('preview-btn').innerText = previewAll
+            ? 'Volver al bloqueo por fecha real'
+            : 'Modo vista previa (papás)';
+        renderGrid();
+        showToast(previewAll ? '👀 Vista previa activada: todas las casillas desbloqueadas' : '🔒 Bloqueo por fecha real activado');
+    }
+
+    renderGrid();
+</script>
+</body>
+</html>
